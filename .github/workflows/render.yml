@@ -1,22 +1,21 @@
-name: Render dog
-on:
-  workflow_dispatch:
-  push:
-    paths: ["dog.py"]
+name: Build APK
+on: [push, workflow_dispatch]
 jobs:
-  render:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgl1 libxi6 libxrender1 libxkbcommon0 libsm6 libxxf86vm1 libxfixes3 libegl1
-          wget -q https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
-          tar xf blender-4.2.3-linux-x64.tar.xz
-      - name: Render
-        run: blender-4.2.3-linux-x64/blender -b -P dog.py
+      - name: Unzip project
+        run: if [ -f PeakBrowser.zip ]; then unzip -o PeakBrowser.zip; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: dog-video
-          path: out/*.mp4
+          name: PeakBrowser-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
