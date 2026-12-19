@@ -25,8 +25,16 @@ jobs:
 
       - name: Build APK
         working-directory: project
+        shell: bash
         run: |
-          gradle assembleDebug --no-daemon --stacktrace
+          set +e
+          gradle assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" != "0" ]; then
+            { echo '## Build errors'; echo '```'; grep -E "error:|\.java:[0-9]+|What went wrong|Execution failed|Could not|FAILED" -A2 build.log | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            grep -E "error:" build.log | head -10 | sed 's/^/::error::/'
+            exit 1
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk VEPMaker.apk
 
       - uses: actions/upload-artifact@v4
