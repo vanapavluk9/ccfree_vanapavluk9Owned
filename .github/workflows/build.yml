@@ -1,22 +1,17 @@
 name: Build APK
-on:
-  push:
-  workflow_dispatch:
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o atvremote.zip
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
+        with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - run: gradle :app:assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: atvremote-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+        with: {gradle-version: 8.11.1}
+      - run: unzip -o atvremote.zip && gradle assembleDebug && cp build/outputs/apk/debug/*.apk SnapRemote.apk
+      - run: gh release create "v${{ github.run_number }}" SnapRemote.apk --title "SnapRemote ${{ github.run_number }}" --notes "APK build"
+        env:
+          GH_TOKEN: ${{ github.token }}
