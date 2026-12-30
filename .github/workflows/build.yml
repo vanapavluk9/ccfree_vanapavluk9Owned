@@ -1,22 +1,30 @@
 name: Build APK
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: unzip -o atvremote.zip -d snap-build
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - name: Unpack project if uploaded as a zip
+        run: if [ -f hearth.zip ]; then unzip -o hearth.zip; fi
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
-      - run: gradle -p snap-build assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Build
+        run: gradle -p android assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v7
         with:
-          name: snapremote-apk
-          path: snap-build/build/outputs/apk/debug/*.apk
+          name: hearth-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
